@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>GSM Price Finder</title><link rel="stylesheet" href="panel.css"></head>
+<body>
+<header><div class="brand">GSM <b>Price Finder</b></div><div class="header-actions"><button id="open-window" class="window-toggle" type="button" aria-label="Otwórz jako nowe okno" title="Otwórz jako nowe okno">↗</button><button id="settings-toggle" class="settings-toggle" type="button" aria-label="Ustawienia" title="Ustawienia">⚙</button><span class="tag">BETA</span></div></header>
+<main>
+  <section id="settings" class="settings" hidden>
+    <div class="settings-title"><div><h2>Ustawienia wyszukiwania</h2><p class="muted">Wybierz hurtownie, kolejność i cenę używaną w rankingu.</p></div><button id="settings-close" class="settings-close" type="button" aria-label="Zamknij ustawienia">×</button></div>
+    <label class="price-basis-setting" for="price-basis">Cena w rankingu
+      <select id="price-basis"><option value="gross">Brutto</option><option value="net">Netto</option></select>
+    </label>
+    <label class="top-offers-setting" for="top-offer-count">Liczba najtańszych ofert
+      <input id="top-offer-count" type="number" min="1" max="20" value="3">
+    </label>
+    <label class="show-unavailable-setting"><input id="show-unavailable" type="checkbox"> Pokazuj niedostępne produkty na listach hurtowni</label>
+    <div id="settings-list"></div>
+    <div class="settings-actions"><button id="settings-save" type="button">Zapisz ustawienia</button><span id="settings-feedback" class="muted" aria-live="polite"></span></div>
+  </section>
+  <label for="query">Czego szukamy?</label>
+  <div class="search"><input id="query" placeholder="np. Samsung S21+ bateria"><button id="search">Szukaj</button></div>
+  <p class="hint">Wyniki będą pobierane bezpośrednio z otwartych sesji hurtowni.</p>
+  <div id="status" aria-live="polite">Gotowy do wyszukiwania.</div>
+  <section id="results"></section>
+</main>
+<footer>GSM Price Finder · Autor: Marcin Płaszczyk + AI</footer>
+<script type="module" src="panel.js"></script>
+</body></html>

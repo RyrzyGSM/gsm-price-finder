@@ -1,0 +1,103 @@
+import { HURTOWNIE } from "./adapters/config.js";
+
+const SEARCH_TIMEOUT_MS = 25000;
+
+chrome.runtime.onInstalled.addListener(async () => {
+  await chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
+});
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type !== "SEARCH_ALL") return;
+  const query = typeof message.query === "string" ? message.query.trim() : "";
+  if (!query) {
+    sendResponse([]);
+    return;
+  }
+  searchAll(query).then(sendResponse).catch(error => sendResponse([
+    { shop: "GSM Price Finder", status: "error", items: [], message: error.message }
+  ]));
+  return true;
+});
+
+async function searchAll(query) {
+  const saved = (await chrome.storage.local.get("shopSettings")).shopSettings || {};
+  const shops = HURTOWNIE
+    .filter(shop => typeof saved[shop.id]?.enabled === "boolean" ? saved[shop.id].enabled : shop.enabled)
+    .sort((a, b) => (saved[a.id]?.order ?? HURTOWNIE.indexOf(a)) - (saved[b.id]?.order ?? HURTOWNIE.indexOf(b)));
+  return Promise.all(shops.map(shop => searchShop(shop, query)));
+}
+
+async function searchShop(shop, query) {
+  let tabId;
+  try {
+    // Install the response listener before navigating, so a fast page cannot
+    // report results before the worker starts listening.
+    const tab = await chrome.tabs.create({ url: "about:blank", active: false });
+    tabId = tab.id;
+    let result;
+    if (shop.mode === "interaction") {
+      const readyPromise = waitForReady(tabId, shop.id, SEARCH_TIMEOUT_MS);
+      await chrome.tabs.update(tabId, { url: shop.startUrl });
+      await readyPromise;
+      result = await chrome.tabs.sendMessage(tabId, { type: "START_MOBILEPARTS_SEARCH", query });
+    } else if (shop.mode === "direct") {
+      const readyPromise = waitForReady(tabId, shop.id, SEARCH_TIMEOUT_MS);
+      await chrome.tabs.update(tabId, { url: shop.searchUrl(query) });
+      await readyPromise;
+      result = await chrome.tabs.sendMessage(tabId, { type: "READ_SHOP_RESULTS" });
+    } else {
+      const readyPromise = waitForReady(tabId, shop.id, SEARCH_TIMEOUT_MS);
+      await chrome.tabs.update(tabId, { url: shop.startUrl });
+      await readyPromise;
+      const resultPromise = waitForResult(tabId, shop.id, SEARCH_TIMEOUT_MS);
+      await chrome.tabs.sendMessage(tabId, { type: "START_GSMOK_SEARCH", query });
+      result = await resultPromise;
+    }
+    const items = Array.isArray(result.items) ? result.items : [];
+    const gatedStatuses = new Set(["login_required", "session_unknown"]);
+    const status = gatedStatuses.has(result.status)
+      ? result.status
+      : (items.length ? "ok" : (result.status || "empty"));
+    return {
+      shopId: shop.id,
+      shop: shop.name,
+      status,
+      // Never show possibly retail prices after a failed or uncertain session check.
+      items: gatedStatuses.has(status) ? [] : items,
+      message: result.message || ""
+    };
+  } catch (error) {
+    return { shopId: shop.id, shop: shop.name, status: error.code === "TIMEOUT" ? "timeout" : "error", items: [], message: error.message };
+  } finally {
+    if (tabId !== undefined) await chrome.tabs.remove(tabId).catch(() => {});
+  }
+}
+
+function waitForReady(tabId, shopId, timeoutMs) {
+  return waitForMessage(tabId, shopId, "SHOP_READY", timeoutMs);
+}
+
+function waitForResult(tabId, shopId, timeoutMs) {
+  return waitForMessage(tabId, shopId, "SHOP_RESULTS", timeoutMs);
+}
+
+function waitForMessage(tabId, shopId, type, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      const error = new Error("Przekroczono czas oczekiwania.");
+      error.code = "TIMEOUT";
+      finish(null, error);
+    }, timeoutMs);
+    const listener = (message, sender) => {
+      if (sender.tab?.id !== tabId || message?.shopId !== shopId || message?.type !== type) return;
+      finish(message.payload || {});
+    };
+    function finish(value, error) {
+      clearTimeout(timer);
+      chrome.runtime.onMessage.removeListener(listener);
+      if (error) reject(error);
+      else resolve(value);
+    }
+    chrome.runtime.onMessage.addListener(listener);
+  });
+}

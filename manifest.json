@@ -1,0 +1,91 @@
+{
+  "manifest_version": 3,
+  "name": "GSM Price Finder",
+  "version": "0.1.36",
+  "description": "Porównywanie cen części GSM. Autor: Marcin Płaszczyk + AI.",
+  "permissions": ["storage", "tabs", "sidePanel"],
+  "host_permissions": [
+    "https://gsmok.pl/*",
+    "https://*.gsmok.pl/*",
+    "https://telesalon.pl/*",
+    "https://*.telesalon.pl/*",
+    "https://a-parts.shop/*",
+    "https://*.a-parts.shop/*",
+    "https://ccsonline.biz.pl/*",
+    "https://*.ccsonline.biz.pl/*",
+    "https://gsm-club.pl/*",
+    "https://*.gsm-club.pl/*",
+    "https://tkom.pl/*",
+    "https://*.tkom.pl/*",
+    "https://partnertele.com/*",
+    "https://*.partnertele.com/*",
+    "https://magboss.pl/*",
+    "https://*.magboss.pl/*",
+    "https://mobilepart.pl/*",
+    "https://*.mobilepart.pl/*",
+    "https://www.mobileparts.shop/*",
+    "https://*.mobileparts.shop/*",
+    "https://mar-cell.pl/*",
+    "https://*.mar-cell.pl/*"
+  ],
+  "background": {"service_worker": "background.js", "type": "module"},
+  "action": {"default_title": "GSM Price Finder"},
+  "side_panel": {"default_path": "panel.html"},
+  "content_scripts": [
+    {
+      "matches": ["https://gsmok.pl/*", "https://*.gsmok.pl/*"],
+      "js": ["adapters/gsmok.js", "content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://telesalon.pl/*", "https://*.telesalon.pl/*"],
+      "js": ["adapters/telesalon.js", "telesalon-content.js"],
+      "run_at": "document_end"
+    },
+    {
+      "matches": ["https://a-parts.shop/*", "https://*.a-parts.shop/*"],
+      "js": ["adapters/aparts.js", "aparts-content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://ccsonline.biz.pl/*", "https://*.ccsonline.biz.pl/*"],
+      "js": ["adapters/ccs.js", "ccs-content.js"],
+      "run_at": "document_end"
+    },
+    {
+      "matches": ["https://gsm-club.pl/*", "https://*.gsm-club.pl/*"],
+      "js": ["adapters/gsmclub.js", "gsmclub-content.js"],
+      "run_at": "document_end"
+    },
+    {
+      "matches": ["https://tkom.pl/*", "https://*.tkom.pl/*"],
+      "js": ["adapters/tkom.js", "tkom-content.js"],
+      "run_at": "document_end"
+    },
+    {
+      "matches": ["https://partnertele.com/*", "https://*.partnertele.com/*"],
+      "js": ["adapters/partnertele.js", "partnertele-content.js"],
+      "run_at": "document_end"
+    },
+    {
+      "matches": ["https://magboss.pl/*", "https://*.magboss.pl/*"],
+      "js": ["adapters/magboss.js", "magboss-content.js"],
+      "run_at": "document_end"
+    },
+    {
+      "matches": ["https://mobilepart.pl/*", "https://*.mobilepart.pl/*"],
+      "js": ["adapters/mobilepart.js", "mobilepart-content.js"],
+      "run_at": "document_end"
+    },
+    {
+      "matches": ["https://www.mobileparts.shop/*", "https://*.mobileparts.shop/*"],
+      "js": ["adapters/mobileparts.js", "mobileparts-content.js"],
+      "run_at": "document_end"
+    },
+    {
+      "matches": ["https://mar-cell.pl/*", "https://*.mar-cell.pl/*"],
+      "js": ["adapters/marcell.js", "marcell-content.js"],
+      "run_at": "document_end"
+    }
+  ]
+}
