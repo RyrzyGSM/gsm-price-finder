@@ -3,7 +3,7 @@ const onMobileParts = location.hostname === "www.mobileparts.shop" || location.h
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type !== "START_MOBILEPARTS_SEARCH" || !onMobileParts) return;
-  const qualityFilter = ["original", "replacement"].includes(message.qualityFilter) ? message.qualityFilter : "any";
+  const qualityFilter = ["original", "replacement", "refurbished"].includes(message.qualityFilter) ? message.qualityFilter : "any";
   globalThis.MobilePartsAdapter.searchAndRead(document, String(message.query || ""), qualityFilter, message.allowWithoutLogin === true)
     .then(sendResponse)
     .catch(error => sendResponse({

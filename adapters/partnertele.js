@@ -2,7 +2,7 @@ globalThis.PartnerTeleAdapter = Object.freeze({
   async getLoginStatus(document) {
     return waitForLoginStatus(document);
   },
-  async readResults(document, allowWithoutLogin = false) {
+  async readResults(document, qualityFilter = "any", allowWithoutLogin = false) {
     const loginStatus = allowWithoutLogin ? "logged_in" : await waitForLoginStatus(document);
     if (!allowWithoutLogin && loginStatus !== "logged_in") {
       return {
@@ -15,7 +15,9 @@ globalThis.PartnerTeleAdapter = Object.freeze({
     }
 
     const cards = [...document.querySelectorAll("[data-qa-product_id]")];
-    const items = cards.map(readProduct).filter(Boolean);
+    const items = cards.map(readProduct).filter(Boolean).filter(item =>
+      qualityFilter === "any" || item.qualityType === qualityFilter
+    );
     return { status: items.length ? "ok" : "empty", items };
   }
 });
@@ -51,7 +53,11 @@ function readProduct(card) {
   const priceGross = prices.find(text => /brutto/i.test(text))?.match(/[\d][\d.,]*\s*zł/i)?.[0]?.trim() || "";
   const stockText = card.querySelector('[data-name="W magazynie"] .cu_ts')?.textContent?.replace(/\s+/g, " ").trim() || "";
   const stock = /mało/i.test(stockText) ? "Mało w magazynie" : stockText;
+  const qualityType = classifyQuality(name);
   const outlet = card.querySelector(".flag-wyprzedaz")?.textContent?.trim() || "";
+  const quality = qualityType === "original"
+    ? "Oryginał · ServicePack"
+    : "Zamiennik";
 
   return {
     name,
@@ -61,6 +67,11 @@ function readProduct(card) {
     priceGross,
     priceText: [priceNet && `Netto ${priceNet}`, priceGross && `Brutto ${priceGross}`].filter(Boolean).join(" · "),
     stock,
-    quality: outlet
+    quality: [quality, outlet].filter(Boolean).join(" · "),
+    qualityType
   };
+}
+
+function classifyQuality(name) {
+  return /service\s*pack/i.test(name) ? "original" : "replacement";
 }

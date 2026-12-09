@@ -145,7 +145,9 @@ function readProduct(card) {
     priceText: [formatPrice(netText) && `Netto ${formatPrice(netText)}`, formatPrice(grossText) && `Brutto ${formatPrice(grossText)}`].filter(Boolean).join(" · "),
     stock: statuses.map(item => item.text).filter(Boolean).join(" · "),
     available,
-    quality: normalizeQuality(qualityText) || (qualityType === "original" ? "Oryginał" : "Zamiennik"),
+    quality: qualityType === "refurbished"
+      ? "Refurbished"
+      : (normalizeQuality(qualityText) || (qualityType === "original" ? "Oryginał" : "Zamiennik")),
     qualityType
   };
 }
@@ -188,6 +190,7 @@ function normalizeQuality(value) {
 
 function classifyQuality(name, qualityText) {
   const label = `${name} ${qualityText}`;
+  if (/refurb/i.test(label)) return "refurbished";
   if (/oryg|original/i.test(label)) return "original";
   if (/zamiennik|aftermarket|replacement|premium/i.test(label)) return "replacement";
   return "replacement";

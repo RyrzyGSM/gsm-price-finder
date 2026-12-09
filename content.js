@@ -26,7 +26,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       sendResponse({ ok: false });
       return;
     }
-    const qualityFilter = ["original", "replacement"].includes(message.qualityFilter) ? message.qualityFilter : "any";
+    const qualityFilter = ["original", "replacement", "refurbished"].includes(message.qualityFilter) ? message.qualityFilter : "any";
     sessionStorage.setItem(pendingKey, JSON.stringify({ query: message.query, qualityFilter, allowWithoutLogin, startedAt: Date.now() }));
     input.value = message.query;
     category.value = "0";

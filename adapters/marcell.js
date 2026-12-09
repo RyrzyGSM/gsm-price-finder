@@ -75,12 +75,13 @@ function readProduct(card) {
     priceText: [priceNet && `Netto ${priceNet}`, priceGross && `Brutto ${priceGross}`].filter(Boolean).join(" · "),
     stock,
     available,
-    quality: qualityType === "original" ? "Oryginał" : "Zamiennik",
+    quality: qualityType === "refurbished" ? "Refurbished" : (qualityType === "original" ? "Oryginał" : "Zamiennik"),
     qualityType
   };
 }
 
 function classifyQuality(text) {
+  if (/odnowion|refurb/i.test(text)) return "refurbished";
   if (/oryg|original/i.test(text)) return "original";
   if (/zamiennik|zamienn|replacement/i.test(text)) return "replacement";
   return "replacement";

@@ -3,7 +3,7 @@ const onMarCell = location.hostname === "mar-cell.pl" || location.hostname.endsW
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type !== "READ_SHOP_RESULTS" || !onMarCell) return;
-  const qualityFilter = ["original", "replacement"].includes(message.qualityFilter) ? message.qualityFilter : "any";
+  const qualityFilter = ["original", "replacement", "refurbished"].includes(message.qualityFilter) ? message.qualityFilter : "any";
   globalThis.MarCellAdapter.readResults(document, qualityFilter, message.allowWithoutLogin === true)
     .then(sendResponse)
     .catch(error => sendResponse({

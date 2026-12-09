@@ -9,7 +9,7 @@ chrome.runtime.onInstalled.addListener(async () => {
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type !== "SEARCH_ALL") return;
   const query = typeof message.query === "string" ? message.query.trim() : "";
-  const qualityFilter = ["original", "replacement"].includes(message.qualityFilter) ? message.qualityFilter : "any";
+  const qualityFilter = ["original", "replacement", "refurbished"].includes(message.qualityFilter) ? message.qualityFilter : "any";
   const allowWithoutLogin = message.allowWithoutLogin === true;
   if (!query) {
     sendResponse([]);
@@ -37,18 +37,21 @@ async function searchShop(shop, query, qualityFilter, allowWithoutLogin) {
     const tab = await chrome.tabs.create({ url: "about:blank", active: false });
     tabId = tab.id;
     let result;
+    // Refurbished is filtered centrally so shops can use either generic keywords
+    // or a supplier-specific quality marker without older adapter filters hiding it.
+    const adapterQualityFilter = qualityFilter === "refurbished" ? "any" : qualityFilter;
     if (shop.mode === "interaction") {
       const readyPromise = waitForReady(tabId, shop.id, SEARCH_TIMEOUT_MS);
       await chrome.tabs.update(tabId, { url: shop.startUrl });
       await readyPromise;
-      result = await chrome.tabs.sendMessage(tabId, { type: "START_MOBILEPARTS_SEARCH", query, qualityFilter, allowWithoutLogin });
+      result = await chrome.tabs.sendMessage(tabId, { type: "START_MOBILEPARTS_SEARCH", query, qualityFilter: adapterQualityFilter, allowWithoutLogin });
     } else if (shop.mode === "direct") {
       const readyPromise = waitForReady(tabId, shop.id, SEARCH_TIMEOUT_MS);
       await chrome.tabs.update(tabId, { url: shop.searchUrl(query) });
       await readyPromise;
       result = await chrome.tabs.sendMessage(tabId, {
         type: "READ_SHOP_RESULTS",
-        qualityFilter: ["aparts", "gsmclub", "marcell", "magboss", "mobilepart", "tkom", "telesalon"].includes(shop.id) ? qualityFilter : "any",
+        qualityFilter: ["aparts", "gsmclub", "marcell", "magboss", "mobilepart", "mobilesentrix", "partnertele", "tkom", "telesalon"].includes(shop.id) ? adapterQualityFilter : "any",
         allowWithoutLogin
       });
     } else {
@@ -56,27 +59,45 @@ async function searchShop(shop, query, qualityFilter, allowWithoutLogin) {
       await chrome.tabs.update(tabId, { url: shop.startUrl });
       await readyPromise;
       const resultPromise = waitForResult(tabId, shop.id, SEARCH_TIMEOUT_MS);
-      await chrome.tabs.sendMessage(tabId, { type: "START_GSMOK_SEARCH", query, qualityFilter, allowWithoutLogin });
+      await chrome.tabs.sendMessage(tabId, { type: "START_GSMOK_SEARCH", query, qualityFilter: adapterQualityFilter, allowWithoutLogin });
       result = await resultPromise;
     }
-    const items = Array.isArray(result.items) ? result.items : [];
+    let items = Array.isArray(result.items) ? result.items : [];
     const gatedStatuses = new Set(["login_required", "session_unknown"]);
+    let resultMessage = result.message || "";
+    if (qualityFilter === "refurbished" && !gatedStatuses.has(result.status)) {
+      const allItems = items;
+      items = allItems.filter(isRefurbishedOffer).map(item => ({
+        ...item,
+        quality: "Refurbished",
+        qualityType: "refurbished"
+      }));
+      if (allItems.length && !items.length) resultMessage = "Brak ofert oznaczonych jako Refurbished.";
+    }
     const status = gatedStatuses.has(result.status)
       ? result.status
-      : (items.length ? "ok" : (result.status || "empty"));
+      : (items.length ? "ok" : (result.status === "ok" ? "empty" : (result.status || "empty")));
     return {
       shopId: shop.id,
       shop: shop.name,
       status,
       // Never show possibly retail prices after a failed or uncertain session check.
       items: gatedStatuses.has(status) ? [] : items,
-      message: result.message || ""
+      message: resultMessage
     };
   } catch (error) {
     return { shopId: shop.id, shop: shop.name, status: error.code === "TIMEOUT" ? "timeout" : "error", items: [], message: error.message };
   } finally {
     if (tabId !== undefined) await chrome.tabs.remove(tabId).catch(() => {});
   }
+}
+
+function isRefurbishedOffer(item) {
+  if (item.qualityType === "refurbished") return true;
+  const searchableText = [item.name, item.model, item.description, item.searchText, item.quality]
+    .filter(Boolean)
+    .join(" ");
+  return /refurb|odnowion/i.test(searchableText);
 }
 
 function waitForReady(tabId, shopId, timeoutMs) {

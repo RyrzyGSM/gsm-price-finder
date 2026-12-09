@@ -22,6 +22,8 @@ export const HURTOWNIE = [
     searchUrl: query => `https://magboss.pl/search?phrase=${encodeURIComponent(query)}&inDesc=true` },
   { id: "mobilepart", name: "MobilePart", enabled: true, mode: "direct",
     searchUrl: query => `https://mobilepart.pl/pl/szukaj?s=${encodeURIComponent(query)}` },
+  { id: "mobilesentrix", name: "MobileSentrix", enabled: false, mode: "direct",
+    searchUrl: query => `https://www.mobilesentrix.eu/catalogsearch/result/?q=${encodeURIComponent(query)}` },
   { id: "mobileparts", name: "MobileParts", enabled: true, mode: "interaction",
     startUrl: "https://www.mobileparts.shop/en/dashboard" },
   { id: "marcell", name: "Mar-Cell", enabled: true, mode: "direct",

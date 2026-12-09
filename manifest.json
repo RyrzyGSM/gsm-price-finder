@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "GSM Price Finder",
-  "version": "0.1.51",
+  "version": "0.1.56",
   "description": "Porównywanie cen części GSM. Autor: Marcin Płaszczyk + AI.",
   "permissions": ["storage", "tabs", "sidePanel"],
   "host_permissions": [
@@ -23,6 +23,8 @@
     "https://*.magboss.pl/*",
     "https://mobilepart.pl/*",
     "https://*.mobilepart.pl/*",
+    "https://www.mobilesentrix.eu/*",
+    "https://*.mobilesentrix.eu/*",
     "https://www.mobileparts.shop/*",
     "https://*.mobileparts.shop/*",
     "https://mar-cell.pl/*",
@@ -76,6 +78,11 @@
       "matches": ["https://mobilepart.pl/*", "https://*.mobilepart.pl/*"],
       "js": ["adapters/mobilepart.js", "mobilepart-content.js"],
       "run_at": "document_end"
+    },
+    {
+      "matches": ["https://www.mobilesentrix.eu/*", "https://*.mobilesentrix.eu/*"],
+      "js": ["adapters/mobilesentrix.js", "mobilesentrix-content.js"],
+      "run_at": "document_idle"
     },
     {
       "matches": ["https://www.mobileparts.shop/*", "https://*.mobileparts.shop/*"],

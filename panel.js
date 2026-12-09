@@ -180,7 +180,8 @@ function renderRankedOffer(offer, outlier = false) {
   price.textContent = offer.priceText;
   const meta = document.createElement("span");
   meta.className = "muted rank-meta";
-  meta.textContent = [offer.item.stock || "Dostępność niepotwierdzona", offer.item.quality].filter(Boolean).join(" · ");
+  meta.append(document.createTextNode(offer.item.stock || "Dostępność niepotwierdzona"));
+  appendQualityBadge(meta, offer.item.quality);
   row.append(title, shop, price, meta);
   if (outlier) {
     const reason = document.createElement("span");
@@ -189,6 +190,15 @@ function renderRankedOffer(offer, outlier = false) {
     row.append(reason);
   }
   return row;
+}
+
+function appendQualityBadge(container, quality) {
+  if (!quality) return;
+  if (container.textContent) container.append(document.createTextNode(" · "));
+  const badge = document.createElement("span");
+  badge.className = "quality-badge";
+  badge.textContent = quality;
+  container.append(badge);
 }
 
 function renderShop(shop) {
@@ -231,7 +241,9 @@ function renderShop(shop) {
       if (item.url) { title.href = item.url; title.target = "_blank"; title.rel = "noopener noreferrer"; }
       if (item.image) { const image = document.createElement("img"); image.src = item.image; image.alt = ""; image.loading = "lazy"; image.className = "product-image"; row.append(image); }
       const price = document.createElement("div"); price.className = isUnavailable(item) ? "price unavailable" : "price"; price.textContent = item.priceText || "";
-      const meta = document.createElement("div"); meta.className = "muted"; meta.textContent = [item.stock, item.quality].filter(Boolean).join(" · ");
+      const meta = document.createElement("div"); meta.className = "muted product-meta";
+      if (item.stock) meta.append(document.createTextNode(item.stock));
+      appendQualityBadge(meta, item.quality);
       row.append(title, price, meta); list.append(row);
     }
     visibleCount = nextCount;

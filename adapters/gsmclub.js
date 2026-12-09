@@ -65,7 +65,7 @@ function readProduct(card) {
     priceText,
     stock,
     quality: qualityType === "original"
-      ? (isPremiumOriginal ? "Oryginał · 100% ORG" : "Oryginał")
+      ? (isPremiumOriginal ? "Oryginał · 100% ORG" : "Oryginał ASSEMBLED")
       : (qualityType === "replacement" ? "Zamiennik" : ""),
     qualityType
   };

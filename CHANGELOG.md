@@ -2,6 +2,34 @@
 
 Zmiany wprowadzone w tym projekcie od początku tej sesji.
 
+## 0.1.56
+
+- Filtr „Refurbished” sprawdza oznaczenia rozpoznane przez adaptery oraz słowa „refurbished”, „refurb” i „odnowiony” w danych oferty.
+- Hurtownie bez rozpoznanego oznaczenia refurbished nie pokazują wyników przy aktywnym filtrze; adaptery dostają pełne wyniki, aby filtr mógł uwzględnić oznaczenia specyficzne dla sklepu.
+
+## 0.1.55
+
+- Dodano „Refurbished” jako trzecią opcję filtra jakości.
+- Mar-Cell rozpoznaje „ODNOWIONY”, a MobileParts „Refurb” jako odrębną jakość „Refurbished”.
+- Filtr „Refurbished” obsługują Mar-Cell, MobileParts i MobileSentrix.
+
+## 0.1.54
+
+- Dodano integrację MobileSentrix EU, domyślnie wyłączoną; wyniki są odczytywane bez sprawdzania logowania.
+- Rozpoznawane są oryginalne „Service Pack”/„pakiet serwisowy”, zamienniki „Aftermarket”/„Incell”/„rynek wtórny” i osobna etykieta „Refurbished”/„odnowione”.
+- Odczytywane są ceny wyświetlane przez sklep oraz ilość magazynowa z kafelka produktu.
+
+## 0.1.53
+
+- A-Parts rozpoznaje „ASSEMBLED” w nazwie produktu jako „Oryginał ASSEMBLED”.
+- GSM Club oznacza jako „Oryginał ASSEMBLED” produkty opisane jako oryginalne bez znacznika `.premium-box` na miniaturze.
+- Etykiety jakości we wszystkich wynikach i rankingu są wyświetlane pogrubionym pomarańczowym badge’em.
+
+## 0.1.52
+
+- PartnerTele rozpoznaje „ServicePack” w nazwie produktu jako oryginał i uwzględnia tę klasyfikację w filtrze jakości.
+- Pozostałe produkty PartnerTele są klasyfikowane jako zamienniki; oznaczenie „Outlet” pozostaje widoczne obok jakości.
+
 ## 0.1.51
 
 - Dodano w głównym oknie wyszukiwania zakres ceny „od–do”. Zakres działa na listach hurtowni i rankingu, używając wariantu brutto/netto z ustawień.
