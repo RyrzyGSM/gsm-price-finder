@@ -1,7 +1,7 @@
 # GSM Price Finder
 
 Lokalne rozszerzenie Chrome MV3 do jednoczesnego wyszukiwania części i akcesoriów GSM w hurtowniach.
-Autor: **Marcin Płaszczyk + AI**. Wersja beta: **0.1.56**.
+Autor: **Marcin Płaszczyk + AI**. Wersja beta: **0.1.57**.
 
 Wyszukiwanie uruchamia się na żądanie użytkownika. Rozszerzenie nie ma backendu ani centralnego katalogu produktów i korzysta z istniejących sesji w Chrome. Nie zapisuje haseł ani ciasteczek i nie wykonuje zakupów.
 
@@ -21,7 +21,7 @@ Pełna historia zmian znajduje się w [CHANGELOG.md](CHANGELOG.md).
 
 ## Ustawienia
 
-Przycisk ⚙ otwiera ustawienia. Można włączać i wyłączać hurtownie, zmieniać ich kolejność, ustawiać liczbę wyników pokazywanych naraz dla każdej hurtowni (1–50, domyślnie 5), wybrać liczbę ofert w rankingu (1–20, domyślnie 3), wybrać cenę brutto lub netto (domyślnie brutto), zdecydować, czy pokazywać niedostępne produkty oraz włączyć tryb testowy pozwalający wyszukiwać bez zalogowania. W trybie testowym sklep może pokazać ceny detaliczne. Ustawienia są przechowywane lokalnie.
+Przycisk ⚙ otwiera ustawienia. Można włączać i wyłączać hurtownie, zmieniać ich kolejność, ustawiać liczbę wyników pokazywanych naraz dla każdej hurtowni (1–50, domyślnie 5), wybrać liczbę ofert w rankingu (1–20, domyślnie 3), wybrać cenę brutto lub netto (domyślnie brutto), zdecydować, czy pokazywać niedostępne produkty oraz włączyć tryb testowy pozwalający wyszukiwać bez zalogowania. W trybie testowym sklep może pokazać ceny detaliczne. Ustawienia są przechowywane lokalnie. Przycisk „Sprawdź aktualizacje” porównuje lokalną wersję z `manifest.json` na gałęzi `main` repozytorium GitHub; pliki aktualizacyjne użytkownik pobiera i instaluje ręcznie.
 
 ## Stan integracji
 

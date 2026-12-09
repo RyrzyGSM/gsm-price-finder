@@ -7,6 +7,13 @@ chrome.runtime.onInstalled.addListener(async () => {
 });
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type === "CHECK_UPDATE") {
+    checkForUpdates().then(sendResponse).catch(error => sendResponse({
+      ok: false,
+      message: error.message || "Nie udało się sprawdzić aktualizacji."
+    }));
+    return true;
+  }
   if (message?.type !== "SEARCH_ALL") return;
   const query = typeof message.query === "string" ? message.query.trim() : "";
   const qualityFilter = ["original", "replacement", "refurbished"].includes(message.qualityFilter) ? message.qualityFilter : "any";
@@ -20,6 +27,42 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   ]));
   return true;
 });
+
+async function checkForUpdates() {
+  const currentVersion = chrome.runtime.getManifest().version;
+  const manifestUrl = `https://raw.githubusercontent.com/RyrzyGSM/gsm-price-finder/main/manifest.json?check=${Date.now()}`;
+  const response = await fetch(manifestUrl, {
+    cache: "no-store",
+    headers: { Accept: "application/json" }
+  });
+  if (!response.ok) throw new Error(`GitHub zwrócił błąd HTTP ${response.status}.`);
+
+  const remoteManifest = await response.json();
+  const latestVersion = typeof remoteManifest.version === "string" ? remoteManifest.version : "";
+  if (!latestVersion) throw new Error("Nie znaleziono numeru wersji w manifeście na GitHubie.");
+
+  return {
+    ok: true,
+    currentVersion,
+    latestVersion,
+    updateAvailable: compareVersions(latestVersion, currentVersion) > 0,
+    repositoryUrl: "https://github.com/RyrzyGSM/gsm-price-finder"
+  };
+}
+
+function compareVersions(left, right) {
+  const leftParts = left.split(".").map(part => Number.parseInt(part, 10));
+  const rightParts = right.split(".").map(part => Number.parseInt(part, 10));
+  if ([...leftParts, ...rightParts].some(part => !Number.isInteger(part) || part < 0)) {
+    throw new Error("Nieprawidłowy format numeru wersji.");
+  }
+  const length = Math.max(leftParts.length, rightParts.length);
+  for (let index = 0; index < length; index += 1) {
+    const difference = (leftParts[index] || 0) - (rightParts[index] || 0);
+    if (difference) return difference;
+  }
+  return 0;
+}
 
 async function searchAll(query, qualityFilter, allowWithoutLogin) {
   const saved = (await chrome.storage.local.get("shopSettings")).shopSettings || {};

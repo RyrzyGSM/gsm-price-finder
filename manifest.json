@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
   "name": "GSM Price Finder",
-  "version": "0.1.56",
+  "version": "0.1.57",
   "description": "Porównywanie cen części GSM. Autor: Marcin Płaszczyk + AI.",
   "permissions": ["storage", "tabs", "sidePanel"],
   "host_permissions": [
+    "https://raw.githubusercontent.com/*",
     "https://gsmok.pl/*",
     "https://*.gsmok.pl/*",
     "https://telesalon.pl/*",

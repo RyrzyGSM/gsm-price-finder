@@ -2,10 +2,15 @@
 
 Zmiany wprowadzone w tym projekcie od początku tej sesji.
 
+## 0.1.57
+
+- Dodano ręczne sprawdzanie wersji w ustawieniach przez porównanie lokalnego numeru z manifestem na GitHubie.
+- Przy dostępnej aktualizacji panel wyświetla numer nowej wersji i link do repozytorium; pobieranie oraz instalacja pozostają ręczne.
+
 ## 0.1.56
 
 - Filtr „Refurbished” sprawdza oznaczenia rozpoznane przez adaptery oraz słowa „refurbished”, „refurb” i „odnowiony” w danych oferty.
-- Hurtownie bez rozpoznanego oznaczenia refurbished nie pokazują wyników przy aktywnym filtrze; adaptery dostają pełne wyniki, aby filtr mógł uwzględnić oznaczenia specyficzne dla sklepu.
+- Gdy adapter nie rozpoznaje własnego oznaczenia jakości, filtr nadal uwzględnia ofertę, jeśli jej dane zawierają „refurb”, „refurbished” lub „odnowion”; pozostałe oferty pomija.
 
 ## 0.1.55
 

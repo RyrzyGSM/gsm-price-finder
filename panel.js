@@ -12,6 +12,8 @@ const settingsEl = document.getElementById("settings");
 const settingsList = document.getElementById("settings-list");
 const settingsFeedback = document.getElementById("settings-feedback");
 const settingsSave = document.getElementById("settings-save");
+const checkUpdatesButton = document.getElementById("check-updates");
+const updateFeedback = document.getElementById("update-feedback");
 const priceBasisSelect = document.getElementById("price-basis");
 const topOfferCountInput = document.getElementById("top-offer-count");
 const showUnavailableCheckbox = document.getElementById("show-unavailable");
@@ -50,6 +52,7 @@ document.getElementById("settings-toggle").addEventListener("click", () => {
 });
 document.getElementById("settings-close").addEventListener("click", () => { settingsEl.hidden = true; });
 settingsSave.addEventListener("click", saveSettings);
+checkUpdatesButton.addEventListener("click", checkForUpdatesFromPanel);
 button.addEventListener("click", run);
 query.addEventListener("keydown", event => { if (event.key === "Enter") run(); });
 const settingsReady = loadSettings();
@@ -360,6 +363,35 @@ async function saveSettings() {
   } catch (error) {
     settingsFeedback.textContent = "Nie udało się zapisać ustawień: " + error.message;
   } finally { settingsSave.disabled = false; }
+}
+
+async function checkForUpdatesFromPanel() {
+  const currentVersion = chrome.runtime.getManifest().version;
+  checkUpdatesButton.disabled = true;
+  updateFeedback.textContent = `Sprawdzam GitHub… (wersja lokalna: ${currentVersion})`;
+  try {
+    const result = await chrome.runtime.sendMessage({ type: "CHECK_UPDATE" });
+    if (!result?.ok) throw new Error(result?.message || "Nie udało się sprawdzić aktualizacji.");
+
+    updateFeedback.replaceChildren();
+    if (result.updateAvailable) {
+      updateFeedback.append(document.createTextNode(`Dostępna wersja ${result.latestVersion} (masz ${result.currentVersion}). `));
+      const link = document.createElement("a");
+      link.href = result.repositoryUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "Pobierz z GitHuba";
+      updateFeedback.append(link);
+    } else if (result.latestVersion === result.currentVersion) {
+      updateFeedback.textContent = `Masz aktualną wersję ${result.currentVersion}.`;
+    } else {
+      updateFeedback.textContent = `Lokalna wersja ${result.currentVersion} jest nowsza niż ${result.latestVersion} na GitHubie.`;
+    }
+  } catch (error) {
+    updateFeedback.textContent = `Nie udało się sprawdzić wersji na GitHubie: ${error.message}`;
+  } finally {
+    checkUpdatesButton.disabled = false;
+  }
 }
 
 function isUnavailable(item) {
