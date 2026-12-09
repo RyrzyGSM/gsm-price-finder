@@ -5,7 +5,8 @@ const isProductSearch = currentUrl.pathname === "/szukaj" && currentUrl.searchPa
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type !== "READ_SHOP_RESULTS" || !onAParts) return;
-  globalThis.APartsAdapter.readResults(document)
+  const qualityFilter = ["original", "replacement"].includes(message.qualityFilter) ? message.qualityFilter : "any";
+  globalThis.APartsAdapter.readResults(document, qualityFilter, message.allowWithoutLogin === true)
     .then(sendResponse)
     .catch(error => sendResponse({
       status: "error", items: [], message: `Błąd odczytu wyników: ${error.message}`

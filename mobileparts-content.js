@@ -3,7 +3,8 @@ const onMobileParts = location.hostname === "www.mobileparts.shop" || location.h
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type !== "START_MOBILEPARTS_SEARCH" || !onMobileParts) return;
-  globalThis.MobilePartsAdapter.searchAndRead(document, String(message.query || ""))
+  const qualityFilter = ["original", "replacement"].includes(message.qualityFilter) ? message.qualityFilter : "any";
+  globalThis.MobilePartsAdapter.searchAndRead(document, String(message.query || ""), qualityFilter, message.allowWithoutLogin === true)
     .then(sendResponse)
     .catch(error => sendResponse({
       status: "error", items: [], message: `Błąd wyszukiwania MobileParts: ${error.message}`

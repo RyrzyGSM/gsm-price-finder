@@ -2,9 +2,9 @@ globalThis.MobilePartAdapter = Object.freeze({
   getLoginStatus(document) {
     return detectLoginStatus(document);
   },
-  async readResults(document) {
-    const loginStatus = detectLoginStatus(document);
-    if (loginStatus !== "logged_in") {
+  async readResults(document, qualityFilter = "any", allowWithoutLogin = false) {
+    const loginStatus = allowWithoutLogin ? "logged_in" : detectLoginStatus(document);
+    if (!allowWithoutLogin && loginStatus !== "logged_in") {
       return {
         status: loginStatus,
         items: [],
@@ -15,7 +15,9 @@ globalThis.MobilePartAdapter = Object.freeze({
     }
 
     const cards = [...document.querySelectorAll("article.product-miniature.js-product-miniature[data-id-product]")];
-    const items = cards.map(readProduct).filter(Boolean);
+    const items = cards.map(readProduct).filter(Boolean).filter(item =>
+      qualityFilter === "any" || item.qualityType === qualityFilter
+    );
     if (items.length) return { status: "ok", items };
     if (document.querySelector("#product-search-no-matches")) {
       return { status: "empty", items: [], message: "MobilePart: brak wyników wyszukiwania." };
@@ -49,6 +51,8 @@ function readProduct(card) {
 
   const image = card.querySelector(".product-miniature__thumb img[src]");
   const qualitySticker = card.querySelector(".panda-sticker img[src]");
+  const stickerQuality = qualityFromSticker(qualitySticker);
+  const qualityType = classifyQuality(name, stickerQuality);
   const grossText = card.querySelector(".price-wrapper .price")?.textContent?.replace(/\s+/g, " ").trim() || "";
   const grossLabel = card.querySelector(".price-wrapper .brutto")?.textContent?.trim() || "";
   const netText = card.querySelector(".mp-category-product__net-price .panda-prive-with-tax > span")
@@ -71,8 +75,16 @@ function readProduct(card) {
     priceGross,
     priceText: [priceNet && `Netto ${priceNet}`, priceGross && `Brutto ${priceGross}`].filter(Boolean).join(" · "),
     stock,
-    quality: qualityFromSticker(qualitySticker)
+    quality: stickerQuality || (qualityType === "original" ? "Oryginał" : "Zamiennik"),
+    qualityType
   };
+}
+
+function classifyQuality(name, stickerQuality) {
+  if (/oryg|original/i.test(name)) return "original";
+  if (/zamiennik|zamienn|replacement/i.test(name)) return "replacement";
+  if (stickerQuality === "Oryginał") return "original";
+  return "replacement";
 }
 
 function parsePrice(text) {

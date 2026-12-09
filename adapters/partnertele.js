@@ -2,9 +2,9 @@ globalThis.PartnerTeleAdapter = Object.freeze({
   async getLoginStatus(document) {
     return waitForLoginStatus(document);
   },
-  async readResults(document) {
-    const loginStatus = await waitForLoginStatus(document);
-    if (loginStatus !== "logged_in") {
+  async readResults(document, allowWithoutLogin = false) {
+    const loginStatus = allowWithoutLogin ? "logged_in" : await waitForLoginStatus(document);
+    if (!allowWithoutLogin && loginStatus !== "logged_in") {
       return {
         status: loginStatus,
         items: [],

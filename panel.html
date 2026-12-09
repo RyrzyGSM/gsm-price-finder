@@ -13,11 +13,23 @@
       <input id="top-offer-count" type="number" min="1" max="20" value="3">
     </label>
     <label class="show-unavailable-setting"><input id="show-unavailable" type="checkbox"> Pokazuj niedostępne produkty na listach hurtowni</label>
+    <label class="show-unavailable-setting"><input id="allow-without-login" type="checkbox"> Tryb testowy: szukaj bez zalogowania <span class="muted">(ceny mogą być detaliczne)</span></label>
     <div id="settings-list"></div>
     <div class="settings-actions"><button id="settings-save" type="button">Zapisz ustawienia</button><span id="settings-feedback" class="muted" aria-live="polite"></span></div>
   </section>
   <label for="query">Czego szukamy?</label>
   <div class="search"><input id="query" placeholder="np. Samsung S21+ bateria"><button id="search">Szukaj</button></div>
+  <div class="search-price-range">
+    <span class="search-price-range-label">Zakres ceny (zł)</span>
+    <div class="price-range-inputs">
+      <label for="price-min">Od<input id="price-min" type="number" min="0" step="0.01" placeholder="bez limitu"></label>
+      <label for="price-max">Do<input id="price-max" type="number" min="0" step="0.01" placeholder="bez limitu"></label>
+    </div>
+    <p class="muted">Zakres używa ceny brutto/netto wybranej w ustawieniach.</p>
+  </div>
+  <label class="quality-filter-setting" for="quality-filter">Rodzaj części <span class="muted">(9 hurtowni)</span>
+    <select id="quality-filter"><option value="any">Dowolny</option><option value="original">Oryginał</option><option value="replacement">Zamiennik</option></select>
+  </label>
   <p class="hint">Wyniki będą pobierane bezpośrednio z otwartych sesji hurtowni.</p>
   <div id="status" aria-live="polite">Gotowy do wyszukiwania.</div>
   <section id="results"></section>

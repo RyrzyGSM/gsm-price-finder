@@ -2,9 +2,9 @@ globalThis.TKOMAdapter = Object.freeze({
   async getLoginStatus() {
     return detectLoginStatus();
   },
-  async readResults(document) {
-    const loginStatus = await detectLoginStatus();
-    if (loginStatus !== "logged_in") {
+  async readResults(document, qualityFilter = "any", allowWithoutLogin = false) {
+    const loginStatus = allowWithoutLogin ? "logged_in" : await detectLoginStatus();
+    if (!allowWithoutLogin && loginStatus !== "logged_in") {
       return {
         status: loginStatus,
         items: [],
@@ -15,7 +15,9 @@ globalThis.TKOMAdapter = Object.freeze({
     }
 
     const cards = [...document.querySelectorAll(".product-miniature__container")];
-    const items = cards.map(readProduct).filter(Boolean);
+    const items = cards.map(readProduct).filter(Boolean).filter(item =>
+      qualityFilter === "any" || item.qualityType === qualityFilter
+    );
     return { status: items.length ? "ok" : "empty", items };
   }
 });
@@ -57,6 +59,7 @@ function readProduct(card) {
   if (!name) return null;
 
   const image = card.querySelector("img.product-miniature__thumb-primary[src]");
+  const qualityType = classifyQuality(`${name} ${image?.getAttribute("alt") || ""}`);
   const grossText = card.querySelector(".product-miniature__pricing .price")?.textContent?.replace(/\s+/g, " ").trim() || "";
   const netText = card.querySelector(".product-miniature__pricing .price-tax-excluded")?.textContent?.replace(/\s+/g, " ").trim() || "";
   const priceGross = grossText.match(/[\d][\d.,]*\s*zł/i)?.[0]?.trim() || "";
@@ -72,6 +75,24 @@ function readProduct(card) {
     priceGross,
     priceText: [priceNet && `Netto ${priceNet}`, priceGross && `Brutto ${priceGross}`].filter(Boolean).join(" · "),
     stock: availability,
-    quality: /service pack/i.test(name) ? "Service Pack" : ""
+    quality: describeQuality(name, qualityType),
+    qualityType
   };
+}
+
+function classifyQuality(text) {
+  if (/oryg|original|service\s*pack|(?:^|[\s(])sp(?=$|[\s),.;:/-])/i.test(text)) return "original";
+  if (/incell|\boled\b/i.test(text)) return "replacement";
+  return "replacement";
+}
+
+function describeQuality(text, qualityType) {
+  if (qualityType === "original") {
+    if (/service\s*pack/i.test(text)) return "Oryginał · Service Pack";
+    if (/(?:^|[\s(])sp(?=$|[\s),.;:/-])/i.test(text)) return "Oryginał · SP";
+    return "Oryginał";
+  }
+  if (/incell/i.test(text)) return "Zamiennik · Incell";
+  if (/\boled\b/i.test(text)) return "Zamiennik · OLED";
+  return "Zamiennik";
 }

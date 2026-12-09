@@ -2,9 +2,9 @@ globalThis.CCSAdapter = Object.freeze({
   getLoginStatus(document) {
     return detectLoginStatus(document);
   },
-  async readResults(document) {
-    const loginStatus = detectLoginStatus(document);
-    if (loginStatus !== "logged_in") {
+  async readResults(document, allowWithoutLogin = false) {
+    const loginStatus = allowWithoutLogin ? "logged_in" : detectLoginStatus(document);
+    if (!allowWithoutLogin && loginStatus !== "logged_in") {
       return {
         status: loginStatus,
         items: [],

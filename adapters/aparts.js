@@ -2,9 +2,9 @@ globalThis.APartsAdapter = Object.freeze({
   getLoginStatus(document) {
     return getLoginStatus(document);
   },
-  async readResults(document) {
-    const loginStatus = await waitForLoginStatus(document, 5000);
-    if (loginStatus !== "logged_in") {
+  async readResults(document, qualityFilter = "any", allowWithoutLogin = false) {
+    const loginStatus = allowWithoutLogin ? "logged_in" : await waitForLoginStatus(document, 5000);
+    if (!allowWithoutLogin && loginStatus !== "logged_in") {
       return {
         status: loginStatus,
         items: [],
@@ -15,7 +15,9 @@ globalThis.APartsAdapter = Object.freeze({
     }
     let cards = findCards(document);
     if (!cards.length) cards = await waitForCards(document, 4000);
-    const items = cards.map(readProduct).filter(Boolean);
+    const items = cards.map(readProduct).filter(Boolean).filter(item =>
+      qualityFilter === "any" || item.qualityType === qualityFilter
+    );
     return { status: items.length ? "ok" : "empty", items };
   }
 });
@@ -91,6 +93,7 @@ function readProduct(card) {
   const priceNet = prices[1] || "";
   const image = card.querySelector("img[src]");
   const availabilityText = card.querySelector(".text-emerald-700")?.textContent?.trim() || "";
+  const qualityType = classifyQuality(name);
 
   return {
     name,
@@ -100,6 +103,16 @@ function readProduct(card) {
     priceGross,
     priceText: [priceNet && `Netto ${priceNet}`, priceGross && `Brutto ${priceGross}`].filter(Boolean).join(" · "),
     stock: /^dostępne$/i.test(availabilityText) ? "Dostępne" : "",
-    quality: /oryginaln|oryginał/i.test(name) ? "Oryginał" : ""
+    quality: qualityType === "original" ? "Oryginał" : (qualityType === "replacement" ? "Zamiennik" : ""),
+    qualityType
   };
+}
+
+function classifyQuality(name) {
+  const normalizedName = String(name || "")
+    .toLocaleLowerCase("pl-PL")
+    .replace(/ą/g, "a");
+  if (/\boryginaln(?:y|a|e|ego|ej|ym|i|ych|ymi)\b|oryginał|original/.test(normalizedName)) return "original";
+  if (/zamiennik|zamienn|replacement/.test(normalizedName)) return "replacement";
+  return "replacement";
 }

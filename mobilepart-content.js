@@ -3,7 +3,8 @@ const onMobilePart = location.hostname === "mobilepart.pl" || location.hostname.
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type !== "READ_SHOP_RESULTS" || !onMobilePart) return;
-  globalThis.MobilePartAdapter.readResults(document)
+  const qualityFilter = ["original", "replacement"].includes(message.qualityFilter) ? message.qualityFilter : "any";
+  globalThis.MobilePartAdapter.readResults(document, qualityFilter, message.allowWithoutLogin === true)
     .then(sendResponse)
     .catch(error => sendResponse({
       status: "error", items: [], message: `Błąd odczytu wyników: ${error.message}`

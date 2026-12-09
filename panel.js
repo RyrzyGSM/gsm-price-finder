@@ -1,7 +1,10 @@
 import { HURTOWNIE } from "./adapters/config.js";
-import { filterShopItems, rankOffers } from "./ranking.js";
+import { filterShopItems, parsePrice, rankOffers } from "./ranking.js";
 
 const query = document.getElementById("query");
+const qualityFilterSelect = document.getElementById("quality-filter");
+const priceMinInput = document.getElementById("price-min");
+const priceMaxInput = document.getElementById("price-max");
 const button = document.getElementById("search");
 const statusEl = document.getElementById("status");
 const resultsEl = document.getElementById("results");
@@ -12,6 +15,7 @@ const settingsSave = document.getElementById("settings-save");
 const priceBasisSelect = document.getElementById("price-basis");
 const topOfferCountInput = document.getElementById("top-offer-count");
 const showUnavailableCheckbox = document.getElementById("show-unavailable");
+const allowWithoutLoginCheckbox = document.getElementById("allow-without-login");
 const openWindowButton = document.getElementById("open-window");
 let preferences = defaultPreferences();
 let priceBasis = "gross";
@@ -54,18 +58,54 @@ async function run() {
   await settingsReady;
   const searchQuery = query.value.trim();
   if (!searchQuery) { statusEl.textContent = "Wpisz nazwę lub model części."; return; }
+  const minPrice = parsePriceInput(priceMinInput.value);
+  const maxPrice = parsePriceInput(priceMaxInput.value);
+  if (minPrice !== null && maxPrice !== null && minPrice > maxPrice) {
+    statusEl.textContent = "Cena „od” nie może być wyższa niż cena „do”.";
+    return;
+  }
   button.disabled = true;
   statusEl.textContent = "Wyszukiwanie w hurtowniach…";
   resultsEl.replaceChildren();
   try {
-    const results = await chrome.runtime.sendMessage({ type: "SEARCH_ALL", query: searchQuery });
-    const ordered = (results || []).sort((a, b) => (preferences[a.shopId]?.order ?? 999) - (preferences[b.shopId]?.order ?? 999));
+    const results = await chrome.runtime.sendMessage({
+      type: "SEARCH_ALL",
+      query: searchQuery,
+      qualityFilter: qualityFilterSelect.value,
+      allowWithoutLogin: allowWithoutLoginCheckbox.checked
+    });
+    const ordered = filterResultsByPrice(results || [], minPrice, maxPrice)
+      .sort((a, b) => (preferences[a.shopId]?.order ?? 999) - (preferences[b.shopId]?.order ?? 999));
     renderPriceHighlights(ordered, searchQuery);
     for (const shop of ordered) renderShop(shop);
     statusEl.textContent = ordered.length ? "Wyszukiwanie zakończone." : "Brak włączonych hurtowni. Włącz przynajmniej jedną w ustawieniach.";
   } catch (error) {
     statusEl.textContent = "Błąd: " + error.message;
   } finally { button.disabled = false; }
+}
+
+function parsePriceInput(value) {
+  return String(value || "").trim() ? parsePrice(value) : null;
+}
+
+function filterResultsByPrice(results, minPrice, maxPrice) {
+  if (minPrice === null && maxPrice === null) return results;
+  return results.map(shop => {
+    const allItems = shop.items || [];
+    const items = allItems.filter(item => {
+      const rawPrice = priceBasis === "net" ? item.priceNet : item.priceGross;
+      const value = parsePrice(rawPrice);
+      return value !== null
+        && (minPrice === null || value >= minPrice)
+        && (maxPrice === null || value <= maxPrice);
+    });
+    return {
+      ...shop,
+      status: allItems.length && !items.length ? "empty" : shop.status,
+      message: allItems.length && !items.length ? "Brak ofert w wybranym zakresie cenowym." : shop.message,
+      items
+    };
+  });
 }
 
 function renderPriceHighlights(results, searchQuery) {
@@ -222,7 +262,7 @@ function defaultPreferences() {
 
 async function loadSettings() {
   try {
-    const storedSettings = await chrome.storage.local.get(["shopSettings", "priceBasis", "showUnavailable", "topOfferCount"]);
+    const storedSettings = await chrome.storage.local.get(["shopSettings", "priceBasis", "showUnavailable", "topOfferCount", "allowWithoutLogin"]);
     const stored = storedSettings.shopSettings || {};
     priceBasis = storedSettings.priceBasis === "net" ? "net" : "gross";
     priceBasisSelect.value = priceBasis;
@@ -232,6 +272,7 @@ async function loadSettings() {
     topOfferCountInput.value = String(topOfferCount);
     showUnavailable = typeof storedSettings.showUnavailable === "boolean" ? storedSettings.showUnavailable : true;
     showUnavailableCheckbox.checked = showUnavailable;
+    allowWithoutLoginCheckbox.checked = storedSettings.allowWithoutLogin === true;
     const defaults = defaultPreferences();
     for (const shop of HURTOWNIE) {
       const saved = stored[shop.id] || {};
@@ -302,7 +343,7 @@ async function saveSettings() {
     topOfferCount = Number.isFinite(requestedCount) ? Math.min(20, Math.max(1, Math.round(requestedCount))) : 3;
     topOfferCountInput.value = String(topOfferCount);
     showUnavailable = showUnavailableCheckbox.checked;
-    await chrome.storage.local.set({ shopSettings: preferences, priceBasis, showUnavailable, topOfferCount });
+    await chrome.storage.local.set({ shopSettings: preferences, priceBasis, showUnavailable, topOfferCount, allowWithoutLogin: allowWithoutLoginCheckbox.checked });
     settingsFeedback.textContent = "Ustawienia zapisane.";
   } catch (error) {
     settingsFeedback.textContent = "Nie udało się zapisać ustawień: " + error.message;

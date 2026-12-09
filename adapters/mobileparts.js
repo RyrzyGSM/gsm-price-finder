@@ -2,9 +2,9 @@ globalThis.MobilePartsAdapter = Object.freeze({
   getLoginStatus(document) {
     return detectLoginStatus(document);
   },
-  async searchAndRead(document, query) {
-    const loginStatus = await waitForLoginStatus(document, 5000);
-    if (loginStatus !== "logged_in") {
+  async searchAndRead(document, query, qualityFilter = "any", allowWithoutLogin = false) {
+    const loginStatus = allowWithoutLogin ? "logged_in" : await waitForLoginStatus(document, 5000);
+    if (!allowWithoutLogin && loginStatus !== "logged_in") {
       return {
         status: loginStatus,
         items: [],
@@ -32,9 +32,13 @@ globalThis.MobilePartsAdapter = Object.freeze({
     if (!rows.length) {
       return { status: "error", items: [], message: "MobileParts nie pokazał wierszy produktów w nakładce wyszukiwania." };
     }
-    const items = rows.map(readProduct).filter(Boolean);
-    return { status: items.length ? "ok" : "error", items,
-      message: items.length ? "" : "Wykryto wiersze MobileParts, ale nie rozpoznano ich pól produktu." };
+    const parsedItems = rows.map(readProduct).filter(Boolean);
+    const items = parsedItems.filter(item =>
+      qualityFilter === "any" || item.qualityType === qualityFilter
+    );
+    if (items.length) return { status: "ok", items };
+    if (parsedItems.length) return { status: "empty", items, message: "Brak wyników pasujących do wybranego rodzaju części." };
+    return { status: "error", items, message: "Wykryto wiersze MobileParts, ale nie rozpoznano ich pól produktu." };
   }
 });
 
@@ -125,6 +129,7 @@ function readProduct(card) {
   const grossText = card.querySelector(".currency.gross.price")?.textContent?.replace(/\s+/g, " ").trim() || "";
   const netText = card.querySelector(".currency.net.price")?.textContent?.replace(/\s+/g, " ").trim() || "";
   const qualityText = card.querySelector(".article-quality-component")?.textContent?.trim() || "";
+  const qualityType = classifyQuality(name, qualityText);
   const mediaStyle = card.querySelector("a.article-media")?.getAttribute("style") || "";
   const imagePath = mediaStyle.match(/url\(["']?([^"')]+)["']?\)/i)?.[1] || "";
   const statuses = [...card.querySelectorAll(".article-status .status-item")].map(readLocationStatus);
@@ -140,7 +145,8 @@ function readProduct(card) {
     priceText: [formatPrice(netText) && `Netto ${formatPrice(netText)}`, formatPrice(grossText) && `Brutto ${formatPrice(grossText)}`].filter(Boolean).join(" · "),
     stock: statuses.map(item => item.text).filter(Boolean).join(" · "),
     available,
-    quality: normalizeQuality(qualityText)
+    quality: normalizeQuality(qualityText) || (qualityType === "original" ? "Oryginał" : "Zamiennik"),
+    qualityType
   };
 }
 
@@ -178,6 +184,13 @@ function normalizeQuality(value) {
   if (/premium/i.test(value)) return "Zamiennik Premium";
   if (/aftermarket|replacement/i.test(value)) return "Zamiennik";
   return value;
+}
+
+function classifyQuality(name, qualityText) {
+  const label = `${name} ${qualityText}`;
+  if (/oryg|original/i.test(label)) return "original";
+  if (/zamiennik|aftermarket|replacement|premium/i.test(label)) return "replacement";
+  return "replacement";
 }
 
 function formatPrice(value) {

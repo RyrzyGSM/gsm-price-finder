@@ -7,8 +7,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     const form = document.querySelector("form#mainSearch");
     const input = form?.querySelector('input[name="search_phrase"]');
     const category = form?.querySelector('select[name="search_category"]');
+    const allowWithoutLogin = message.allowWithoutLogin === true;
     const loginStatus = globalThis.GSMOKAdapter?.getLoginStatus(document) || "session_unknown";
-    if (loginStatus !== "logged_in") {
+    if (!allowWithoutLogin && loginStatus !== "logged_in") {
       const message = loginStatus === "login_required"
         ? "Zaloguj się do GSMOK, aby pobrać ceny hurtowe."
         : "Nie udało się potwierdzić zalogowania do GSMOK; ceny nie zostały pobrane.";
@@ -25,7 +26,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       sendResponse({ ok: false });
       return;
     }
-    sessionStorage.setItem(pendingKey, JSON.stringify({ query: message.query, startedAt: Date.now() }));
+    const qualityFilter = ["original", "replacement"].includes(message.qualityFilter) ? message.qualityFilter : "any";
+    sessionStorage.setItem(pendingKey, JSON.stringify({ query: message.query, qualityFilter, allowWithoutLogin, startedAt: Date.now() }));
     input.value = message.query;
     category.value = "0";
     const submitter = form.querySelector('[name="submit_search"]');
@@ -60,7 +62,7 @@ async function readPendingSearch() {
   if (!adapter) return;
 
   try {
-    const payload = await adapter.readResults(document);
+    const payload = await adapter.readResults(document, pending.qualityFilter, pending.allowWithoutLogin === true);
     sessionStorage.removeItem(pendingKey);
     chrome.runtime.sendMessage({ type: "SHOP_RESULTS", shopId, payload });
   } catch (error) {

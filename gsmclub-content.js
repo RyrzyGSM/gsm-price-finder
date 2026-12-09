@@ -3,7 +3,8 @@ const onGSMClub = location.hostname === "gsm-club.pl" || location.hostname.endsW
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type !== "READ_SHOP_RESULTS" || !onGSMClub) return;
-  globalThis.GSMClubAdapter.readResults(document)
+  const qualityFilter = ["original", "replacement"].includes(message.qualityFilter) ? message.qualityFilter : "any";
+  globalThis.GSMClubAdapter.readResults(document, qualityFilter, message.allowWithoutLogin === true)
     .then(sendResponse)
     .catch(error => sendResponse({
       status: "error", items: [], message: `Błąd odczytu wyników: ${error.message}`

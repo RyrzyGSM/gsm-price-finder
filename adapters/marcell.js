@@ -2,9 +2,9 @@ globalThis.MarCellAdapter = Object.freeze({
   getLoginStatus(document) {
     return detectLoginStatus(document);
   },
-  async readResults(document) {
-    const loginStatus = detectLoginStatus(document);
-    if (loginStatus !== "logged_in") {
+  async readResults(document, qualityFilter = "any", allowWithoutLogin = false) {
+    const loginStatus = allowWithoutLogin ? "logged_in" : detectLoginStatus(document);
+    if (!allowWithoutLogin && loginStatus !== "logged_in") {
       return {
         status: loginStatus,
         items: [],
@@ -14,7 +14,9 @@ globalThis.MarCellAdapter = Object.freeze({
       };
     }
     const cards = [...document.querySelectorAll("article.product_show_list.product-miniature.js-product-miniature[data-id-product]")];
-    const items = cards.map(readProduct).filter(Boolean);
+    const items = cards.map(readProduct).filter(Boolean).filter(item =>
+      qualityFilter === "any" || item.qualityType === qualityFilter
+    );
     return { status: items.length ? "ok" : "empty", items };
   }
 });
@@ -37,6 +39,8 @@ function readProduct(card) {
   const name = card.querySelector(".product-title a")?.textContent?.trim()
     || link?.getAttribute("title")?.trim();
   if (!name) return null;
+  const description = card.querySelector(".product-description")?.textContent?.replace(/\s+/g, " ").trim() || "";
+  const qualityType = classifyQuality(`${name} ${description}`);
 
   const image = card.querySelector("a.product-thumbnail img[src]");
   const grossText = card.querySelector(".product-price-and-shipping .price")?.textContent?.replace(/\s+/g, " ").trim() || "";
@@ -71,8 +75,15 @@ function readProduct(card) {
     priceText: [priceNet && `Netto ${priceNet}`, priceGross && `Brutto ${priceGross}`].filter(Boolean).join(" · "),
     stock,
     available,
-    quality: /oryginaln|oryginał/i.test(name) ? "Oryginał" : ""
+    quality: qualityType === "original" ? "Oryginał" : "Zamiennik",
+    qualityType
   };
+}
+
+function classifyQuality(text) {
+  if (/oryg|original/i.test(text)) return "original";
+  if (/zamiennik|zamienn|replacement/i.test(text)) return "replacement";
+  return "replacement";
 }
 
 function parsePrice(text) {

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "GSM Price Finder",
-  "version": "0.1.36",
+  "version": "0.1.51",
   "description": "Porównywanie cen części GSM. Autor: Marcin Płaszczyk + AI.",
   "permissions": ["storage", "tabs", "sidePanel"],
   "host_permissions": [

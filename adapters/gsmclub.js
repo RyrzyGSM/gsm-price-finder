@@ -2,9 +2,9 @@ globalThis.GSMClubAdapter = Object.freeze({
   getLoginStatus(document) {
     return detectLoginStatus(document);
   },
-  async readResults(document) {
-    const loginStatus = detectLoginStatus(document);
-    if (loginStatus !== "logged_in") {
+  async readResults(document, qualityFilter = "any", allowWithoutLogin = false) {
+    const loginStatus = allowWithoutLogin ? "logged_in" : detectLoginStatus(document);
+    if (!allowWithoutLogin && loginStatus !== "logged_in") {
       return {
         status: loginStatus,
         items: [],
@@ -14,7 +14,9 @@ globalThis.GSMClubAdapter = Object.freeze({
       };
     }
     const cards = [...document.querySelectorAll(".product-container")];
-    const items = cards.map(readProduct).filter(Boolean);
+    const items = cards.map(readProduct).filter(Boolean).filter(item =>
+      qualityFilter === "any" || item.qualityType === qualityFilter
+    );
     return { status: items.length ? "ok" : "empty", items };
   }
 });
@@ -35,6 +37,9 @@ function readProduct(card) {
   if (!name) return null;
 
   const model = card.querySelector(".product-desc .model")?.textContent?.replace(/\s+/g, " ").trim() || "";
+  const description = card.querySelector(".product-desc")?.textContent?.replace(/\s+/g, " ").trim() || "";
+  const isPremiumOriginal = Boolean(card.querySelector(".premium-box"));
+  const qualityType = classifyQuality(`${name} ${description}`, isPremiumOriginal);
 
   const image = card.querySelector("a.product_img_link img[src]");
   const priceNode = card.querySelector(".right-block .content_price .product-price")
@@ -59,6 +64,15 @@ function readProduct(card) {
     priceGross,
     priceText,
     stock,
-    quality: /oryginaln|oryginał/i.test(name) ? "Oryginał" : ""
+    quality: qualityType === "original"
+      ? (isPremiumOriginal ? "Oryginał · 100% ORG" : "Oryginał")
+      : (qualityType === "replacement" ? "Zamiennik" : ""),
+    qualityType
   };
+}
+
+function classifyQuality(text, isPremiumOriginal) {
+  if (isPremiumOriginal || /oryg|original/i.test(text)) return "original";
+  if (/zamiennik|zamienn|replacement/i.test(text)) return "replacement";
+  return "replacement";
 }

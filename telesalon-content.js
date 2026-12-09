@@ -3,7 +3,8 @@ const onTelesalon = location.hostname === "telesalon.pl" || location.hostname.en
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type !== "READ_SHOP_RESULTS" || !onTelesalon) return;
-  globalThis.TelesalonAdapter.readResults(document)
+  const qualityFilter = ["original", "replacement"].includes(message.qualityFilter) ? message.qualityFilter : "any";
+  globalThis.TelesalonAdapter.readResults(document, qualityFilter, message.allowWithoutLogin === true)
     .then(sendResponse)
     .catch(error => sendResponse({
       status: "error", items: [], message: `Błąd odczytu wyników: ${error.message}`

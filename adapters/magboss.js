@@ -2,9 +2,9 @@ globalThis.MagBossAdapter = Object.freeze({
   async getLoginStatus(document) {
     return waitForLoginStatus(document);
   },
-  async readResults(document) {
-    const loginStatus = await waitForLoginStatus(document);
-    if (loginStatus !== "logged_in") {
+  async readResults(document, qualityFilter = "any", allowWithoutLogin = false) {
+    const loginStatus = allowWithoutLogin ? "logged_in" : await waitForLoginStatus(document);
+    if (!allowWithoutLogin && loginStatus !== "logged_in") {
       return {
         status: loginStatus,
         items: [],
@@ -14,7 +14,9 @@ globalThis.MagBossAdapter = Object.freeze({
       };
     }
     const cards = [...document.querySelectorAll('article[role="listitem"]')];
-    const items = cards.map(readProduct).filter(Boolean);
+    const items = cards.map(readProduct).filter(Boolean).filter(item =>
+      qualityFilter === "any" || item.qualityType === qualityFilter
+    );
     return { status: items.length ? "ok" : "empty", items };
   }
 });
@@ -50,6 +52,7 @@ function readProduct(card) {
   if (!name) return null;
 
   const image = card.querySelector("img[src][alt]");
+  const qualityType = classifyQuality(`${name} ${image?.getAttribute("alt") || ""}`);
   const grossText = card.querySelector(".font-medium.text-2xl")?.textContent?.replace(/\s+/g, " ").trim() || "";
   const netText = [...card.querySelectorAll("span.text-muted-foreground.text-sm")]
     .map(node => node.textContent.replace(/\s+/g, " ").trim())
@@ -72,6 +75,13 @@ function readProduct(card) {
     priceGross,
     priceText: [priceNet && `Netto ${priceNet}`, priceGross && `Brutto ${priceGross}`].filter(Boolean).join(" · "),
     stock,
-    quality: /oryginaln|oryginał/i.test(name) ? "Oryginał" : ""
+    quality: qualityType === "original" ? "Oryginał" : "Zamiennik",
+    qualityType
   };
+}
+
+function classifyQuality(text) {
+  if (/oryg|original/i.test(text)) return "original";
+  if (/zamiennik|zamienn|replacement/i.test(text)) return "replacement";
+  return "replacement";
 }

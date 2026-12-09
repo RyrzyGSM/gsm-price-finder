@@ -2,9 +2,9 @@ globalThis.TelesalonAdapter = Object.freeze({
   async getLoginStatus(document) {
     return detectLoginStatus();
   },
-  async readResults(document) {
-    const loginStatus = await detectLoginStatus();
-    if (loginStatus !== "logged_in") {
+  async readResults(document, qualityFilter = "any", allowWithoutLogin = false) {
+    const loginStatus = allowWithoutLogin ? "logged_in" : await detectLoginStatus();
+    if (!allowWithoutLogin && loginStatus !== "logged_in") {
       return {
         status: loginStatus,
         items: [],
@@ -15,7 +15,15 @@ globalThis.TelesalonAdapter = Object.freeze({
     }
 
     const cards = [...document.querySelectorAll(".product[data-product_id]")];
-    const items = cards.map(readProduct).filter(Boolean);
+    let items = cards.map(readProduct).filter(Boolean);
+    if (qualityFilter !== "any") {
+      await mapWithConcurrency(items, 4, async item => {
+        const quality = await readProductQuality(item.url);
+        item.qualityType = quality;
+        item.quality = quality === "original" ? "Oryginał" : (quality === "replacement" ? "Zamiennik" : "");
+      });
+      items = items.filter(item => item.qualityType === qualityFilter);
+    }
     if (items.length) return { status: "ok", items };
     if (document.querySelector("section.noproduct, .noproduct__label")) {
       return { status: "empty", items: [], message: "Telesalon: szukany produkt nie został znaleziony." };
@@ -75,6 +83,44 @@ function readProduct(card) {
     priceText: priceGross ? `Brutto ${priceGross}` : "",
     // The supplied result markup does not expose a confirmed stock quantity or status.
     stock: unavailable ? (unavailableLabel || "Chwilowo niedostępny") : "Dostępne",
-    quality: ""
+    quality: "",
+    qualityType: "unknown"
   };
+}
+
+async function readProductQuality(url) {
+  if (!url) return "unknown";
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch(url, {
+      credentials: "include",
+      cache: "no-store",
+      signal: controller.signal
+    });
+    if (!response.ok) return "unknown";
+    const html = await response.text();
+    const productDocument = new DOMParser().parseFromString(html, "text/html");
+    const qualityLine = [...productDocument.querySelectorAll(
+      "#projector_productname .product_name__block.--description li"
+    )].map(node => node.textContent?.replace(/\s+/g, " ").trim() || "")
+      .find(text => /^jakość\s*:/i.test(text));
+    if (!qualityLine) return "replacement";
+    return /oryg|original/i.test(qualityLine) ? "original" : "replacement";
+  } catch {
+    return "unknown";
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function mapWithConcurrency(items, limit, callback) {
+  let nextIndex = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (nextIndex < items.length) {
+      const index = nextIndex++;
+      await callback(items[index]);
+    }
+  });
+  await Promise.all(workers);
 }

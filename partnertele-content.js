@@ -3,7 +3,7 @@ const onPartnerTele = location.hostname === "partnertele.com" || location.hostna
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type !== "READ_SHOP_RESULTS" || !onPartnerTele) return;
-  globalThis.PartnerTeleAdapter.readResults(document)
+  globalThis.PartnerTeleAdapter.readResults(document, message.allowWithoutLogin === true)
     .then(sendResponse)
     .catch(error => sendResponse({
       status: "error", items: [], message: `Błąd odczytu wyników: ${error.message}`

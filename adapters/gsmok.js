@@ -2,9 +2,9 @@ globalThis.GSMOKAdapter = Object.freeze({
   getLoginStatus(document) {
     return detectLoginStatus(document);
   },
-  async readResults(document) {
-    const loginStatus = detectLoginStatus(document);
-    if (loginStatus !== "logged_in") {
+  async readResults(document, qualityFilter = "any", allowWithoutLogin = false) {
+    const loginStatus = allowWithoutLogin ? "logged_in" : detectLoginStatus(document);
+    if (!allowWithoutLogin && loginStatus !== "logged_in") {
       return {
         status: loginStatus,
         items: [],
@@ -14,7 +14,9 @@ globalThis.GSMOKAdapter = Object.freeze({
       };
     }
     const cards = [...document.querySelectorAll("li.product-block")];
-    const items = cards.map(readProduct).filter(Boolean);
+    const items = cards.map(readProduct).filter(Boolean).filter(item =>
+      qualityFilter === "any" || item.qualityType === qualityFilter
+    );
     return { status: items.length ? "ok" : "empty", items };
   }
 });
@@ -36,7 +38,11 @@ function readProduct(card) {
 
   const image = card.querySelector("picture img");
   const original = card.getAttribute("data-oryginal");
-  const qualityBadge = card.querySelector(".badge-org, .badge")?.textContent?.trim();
+  const qualityBadges = [...card.querySelectorAll(".badge-org, .badge")]
+    .map(badge => badge.textContent?.trim())
+    .filter(Boolean);
+  const qualityBadge = qualityBadges.find(label => /oryginał|oryginal|original|zamiennik|zamienn|replacement/i.test(label)) || "";
+  const qualityType = classifyQuality(original, qualityBadge, name);
   const availability = card.getAttribute("data-availability");
   const priceNet = card.querySelector(".netto .pn")?.textContent?.trim() || "";
   const priceGross = card.querySelector(".brutto .pb")?.textContent?.trim() || "";
@@ -51,9 +57,19 @@ function readProduct(card) {
     priceText: [priceNet && `Netto ${priceNet}`, priceGross && `Brutto ${priceGross}`].filter(Boolean).join(" · "),
     stock: available === true ? "Dostępny" : available === false ? "Niedostępny" : "",
     available,
-    quality: original === "1" ? "Oryginał" : (qualityBadge || ""),
+    quality: qualityType === "original" ? "Oryginał" : (qualityBadge || (qualityType === "replacement" ? "Zamiennik" : "")),
+    qualityType,
     // Keep the source value for later verification; data-stock is not presented
     // as an exact piece count until GSMOK's meaning for it is confirmed.
     sourceStock: card.getAttribute("data-stock") || ""
   };
+}
+
+function classifyQuality(original, badge, name) {
+  if (original === "1") return "original";
+  if (original === "0") return "replacement";
+  const label = `${badge || ""} ${name || ""}`.toLocaleLowerCase("pl-PL");
+  if (/oryginał|oryginal|original/.test(label)) return "original";
+  if (/zamiennik|zamienn|replacement/.test(label)) return "replacement";
+  return "replacement";
 }

@@ -137,7 +137,7 @@ function normalizeTokens(value) {
     .match(/[a-z0-9]+/g) || [];
 }
 
-function parsePrice(value) {
+export function parsePrice(value) {
   if (typeof value === "number") return Number.isFinite(value) && value >= 0 ? value : null;
   const raw = String(value || "").trim();
   if (!raw) return null;

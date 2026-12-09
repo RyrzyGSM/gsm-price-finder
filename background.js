@@ -9,25 +9,27 @@ chrome.runtime.onInstalled.addListener(async () => {
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type !== "SEARCH_ALL") return;
   const query = typeof message.query === "string" ? message.query.trim() : "";
+  const qualityFilter = ["original", "replacement"].includes(message.qualityFilter) ? message.qualityFilter : "any";
+  const allowWithoutLogin = message.allowWithoutLogin === true;
   if (!query) {
     sendResponse([]);
     return;
   }
-  searchAll(query).then(sendResponse).catch(error => sendResponse([
+  searchAll(query, qualityFilter, allowWithoutLogin).then(sendResponse).catch(error => sendResponse([
     { shop: "GSM Price Finder", status: "error", items: [], message: error.message }
   ]));
   return true;
 });
 
-async function searchAll(query) {
+async function searchAll(query, qualityFilter, allowWithoutLogin) {
   const saved = (await chrome.storage.local.get("shopSettings")).shopSettings || {};
   const shops = HURTOWNIE
     .filter(shop => typeof saved[shop.id]?.enabled === "boolean" ? saved[shop.id].enabled : shop.enabled)
     .sort((a, b) => (saved[a.id]?.order ?? HURTOWNIE.indexOf(a)) - (saved[b.id]?.order ?? HURTOWNIE.indexOf(b)));
-  return Promise.all(shops.map(shop => searchShop(shop, query)));
+  return Promise.all(shops.map(shop => searchShop(shop, query, qualityFilter, allowWithoutLogin)));
 }
 
-async function searchShop(shop, query) {
+async function searchShop(shop, query, qualityFilter, allowWithoutLogin) {
   let tabId;
   try {
     // Install the response listener before navigating, so a fast page cannot
@@ -39,18 +41,22 @@ async function searchShop(shop, query) {
       const readyPromise = waitForReady(tabId, shop.id, SEARCH_TIMEOUT_MS);
       await chrome.tabs.update(tabId, { url: shop.startUrl });
       await readyPromise;
-      result = await chrome.tabs.sendMessage(tabId, { type: "START_MOBILEPARTS_SEARCH", query });
+      result = await chrome.tabs.sendMessage(tabId, { type: "START_MOBILEPARTS_SEARCH", query, qualityFilter, allowWithoutLogin });
     } else if (shop.mode === "direct") {
       const readyPromise = waitForReady(tabId, shop.id, SEARCH_TIMEOUT_MS);
       await chrome.tabs.update(tabId, { url: shop.searchUrl(query) });
       await readyPromise;
-      result = await chrome.tabs.sendMessage(tabId, { type: "READ_SHOP_RESULTS" });
+      result = await chrome.tabs.sendMessage(tabId, {
+        type: "READ_SHOP_RESULTS",
+        qualityFilter: ["aparts", "gsmclub", "marcell", "magboss", "mobilepart", "tkom", "telesalon"].includes(shop.id) ? qualityFilter : "any",
+        allowWithoutLogin
+      });
     } else {
       const readyPromise = waitForReady(tabId, shop.id, SEARCH_TIMEOUT_MS);
       await chrome.tabs.update(tabId, { url: shop.startUrl });
       await readyPromise;
       const resultPromise = waitForResult(tabId, shop.id, SEARCH_TIMEOUT_MS);
-      await chrome.tabs.sendMessage(tabId, { type: "START_GSMOK_SEARCH", query });
+      await chrome.tabs.sendMessage(tabId, { type: "START_GSMOK_SEARCH", query, qualityFilter, allowWithoutLogin });
       result = await resultPromise;
     }
     const items = Array.isArray(result.items) ? result.items : [];
